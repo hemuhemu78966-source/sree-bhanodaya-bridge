@@ -1,0 +1,15 @@
+{
+  "name": "bhanodaya-bridge-course",
+  "version": "1.0.0",
+  "description": "Sree Bhanodaya Educational Institutions - Bridge Course Summer 2025 Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "generate": "node generate_syllabus.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}

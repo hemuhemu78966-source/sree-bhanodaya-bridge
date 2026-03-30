@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sree Bhanodaya – Admin Upload Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #080d18; --navy-2: #0d1525; --gold: #C9A84C; --off-white: #e8eaf0; --muted: #8899bb;
+  }
+  body {
+    background: var(--navy); color: var(--off-white); font-family: 'Outfit', sans-serif;
+    margin: 0; padding: 40px; display: flex; justify-content: center; align-items: center; min-height: 100vh;
+  }
+  .card {
+    background: var(--navy-2); border: 1px solid rgba(201,168,76,0.2); border-radius: 16px;
+    padding: 30px 40px; width: 100%; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  h1 { font-family: 'Cormorant Garamond', serif; color: var(--gold); text-align: center; margin-top: 0; }
+  .form-group { margin-bottom: 20px; }
+  label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--muted); }
+  select, input[type="file"] {
+    width: 100%; padding: 12px; border-radius: 8px; background: rgba(0,0,0,0.2); 
+    border: 1px solid rgba(201,168,76,0.3); color: var(--off-white); font-family: 'Outfit';
+    box-sizing: border-box;
+  }
+  select:focus { outline: none; border-color: var(--gold); }
+  .drop-area {
+    border: 2px dashed rgba(201,168,76,0.4); padding: 30px; text-align: center; border-radius: 8px;
+    cursor: pointer; transition: 0.3s; margin-top: 10px; background: rgba(0,0,0,0.1);
+  }
+  .drop-area:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+  button {
+    width: 100%; padding: 14px; background: var(--gold); color: var(--navy); border: none;
+    border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.2s; margin-top: 10px;
+  }
+  button:hover { background: #e8c96a; transform: translateY(-2px); }
+  #status { margin-top: 15px; text-align: center; font-size: 0.9rem; }
+  .success { color: #4ecba3; } .error { color: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Upload PDF Material</h1>
+  <p style="text-align:center; color:var(--muted); font-size:0.85rem; margin-bottom:24px;">
+    Select the details below and upload the PDF for the students. The website will dynamically show the Download button once uploaded!
+  </p>
+  
+  <div class="form-group">
+    <label>Day</label>
+    <select id="daySelect">
+      <option value="Syllabus">Syllabus PDF (Overall 30-Day Plan)</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Board</label>
+    <select id="boardSelect"><option value="CBSE">CBSE</option><option value="State">State</option></select>
+  </div>
+  <div class="form-group">
+    <label>Class</label>
+    <select id="clsSelect"></select>
+  </div>
+  <div class="form-group">
+    <label>Subject</label>
+    <select id="subjSelect">
+      <option value="Maths">Maths</option><option value="Science">Science</option>
+      <option value="English">English</option><option value="Telugu">Telugu</option>
+      <option value="Social">Social</option><option value="EVS">EVS</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label>PDF File</label>
+    <input type="file" id="pdfFile" accept="application/pdf" />
+  </div>
+
+  <button onclick="uploadPdf()">Upload to Server</button>
+  <div id="status"></div>
+  
+  <div style="text-align:center; margin-top:20px;">
+    <a href="/" style="color:var(--gold); font-size:0.8rem; text-decoration:none;">← Back to Main Website</a>
+  </div>
+</div>
+
+<script>
+  // Populate Days and Classes
+  const daySel = document.getElementById('daySelect');
+  for (let i = 1; i <= 30; i++) daySel.innerHTML += `<option value="${i}">Day ${i}</option>`;
+  const clsSel = document.getElementById('clsSelect');
+  for (let i = 1; i <= 9; i++) clsSel.innerHTML += `<option value="${i}">Class ${i}</option>`;
+
+  // Handle Upload
+  async function uploadPdf() {
+    const status = document.getElementById('status');
+    const day = document.getElementById('daySelect').value;
+    const board = document.getElementById('boardSelect').value;
+    const cls = document.getElementById('clsSelect').value;
+    const subj = document.getElementById('subjSelect').value;
+    const fileInput = document.getElementById('pdfFile');
+    
+    if (!fileInput.files.length) {
+      status.innerHTML = `<span class="error">Please select a PDF file first.</span>`;
+      return;
+    }
+
+    // Determine target filename (Matches server setup logic)
+    let targetFilename = `Day${day}_${subj}_${board}_Class${cls}.pdf`;
+    if (day === "Syllabus") {
+      targetFilename = `Syllabus_${subj}_${board}.pdf`;
+    }
+
+    const formData = new FormData();
+    formData.append('pdfFile', fileInput.files[0]);
+    formData.append('filename', targetFilename);
+
+    status.innerHTML = '<span style="color:var(--gold)">Uploading...</span>';
+
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.success) {
+        status.innerHTML = `<span class="success">✅ Uploaded Successfully! (${targetFilename})</span>`;
+      } else {
+        status.innerHTML = `<span class="error">❌ Upload failed: ${data.message}</span>`;
+      }
+    } catch (e) {
+      status.innerHTML = `<span class="error">❌ Error processing upload. Check if backend is running.</span>`;
+    }
+  }
+</script>
+
+</body>
+</html>
